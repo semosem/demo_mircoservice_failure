@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Microservice Failure Demo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.18);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+    }
+
+    .hero {
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 850px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .scenario-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 16px 14px;
+      color: white;
+      text-align: left;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 700;
+      min-height: 86px;
+  transition: all 0.2s ease;
+      position: relative;
+      }
+
+    .scenario-btn:hover {
+      transform: translateY(-2px) scale(1.01);
+      opacity: 0.96;
+    }
+
+
+/* ACTIVE GLOW */
+.scenario-btn.active {
+  transform: scale(1.05);
+  box-shadow:
+    0 0 10px rgba(255,255,255,0.6),
+    0 0 20px rgba(255,255,255,0.4),
+    0 0 40px rgba(59,130,246,0.9),
+    0 0 80px rgba(59,130,246,0.6);
+}
+
+/* pulse effect */
+.scenario-btn.active::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 16px;
+  background: radial-gradient(circle, rgba(255,255,255,0.3), transparent 70%);
+  animation: pulse 1.2s infinite;
+  z-index: -1;
+}
+
+@keyframes pulse {
+  0% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 0.6; transform: scale(1); }
+}
+
+    .sub {
+      display: block;
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.95;
+      line-height: 1.35;
+    }
+
+    .green { background: linear-gradient(135deg, #15803d, #22c55e); }
+    .red { background: linear-gradient(135deg, #b91c1c, #ef4444); }
+    .blue { background: linear-gradient(135deg, #1d4ed8, #3b82f6); }
+    .purple { background: linear-gradient(135deg, #6d28d9, #a855f7); }
+    .orange { background: linear-gradient(135deg, #c2410c, #f97316); }
+    .cyan { background: linear-gradient(135deg, #0f766e, #06b6d4); }
+    .amber { background: linear-gradient(135deg, #92400e, #f59e0b); }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+
+    .output {
+      min-height: 220px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      overflow: auto;
+      color: #e2e8f0;
+    }
+
+    .summary-grid {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .summary-card {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .summary-card h3 {
+      margin: 0 0 7px;
+      font-size: 0.98rem;
+      color: #93c5fd;
+    }
+
+    .summary-card p {
+      margin: 0;
+      line-height: 1.5;
+      color: #e5e7eb;
+    }
+
+    .footnote {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .button-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero h1 {
+        font-size: 1.6rem;
+      }
+
+      .container {
+        padding: 18px 12px 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <h1>Microservice Failure Scenarios Demo</h1>
+      <p>
+        Explore how a simple client-server system behaves under normal conditions,
+        slowness, hanging requests, unstable responses, slow uploads, and circuit breaker protection.
+      </p>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>Run Scenarios</h2>
+
+        <div class="button-grid">
+          <button class="scenario-btn green" onclick="activateButton(this);callAPI('/api', 'Healthy Service')">
+            Healthy Service
+            <span class="sub">Baseline successful response from the server.</span>
+          </button>
+
+          <button class="scenario-btn red" onclick="activateButton(this);callAPI('/sleep', 'Hung Service')">
+            Hung Service
+            <span class="sub">Endpoint enters an infinite loop and never returns.</span>
+          </button>
+
+          <button class="scenario-btn blue" onclick="activateButton(this);callAPI('/stream', 'Slow Response')">
+            Slow Response
+            <span class="sub">Server streams data slowly with artificial delays.</span>
+          </button>
+
+          <button class="scenario-btn purple" onclick="activateButton(this);callAPI('/flaky', 'Random 500 Error')">
+            Random 500 Error
+            <span class="sub">Server randomly returns HTTP 500 failures.</span>
+          </button>
+
+          <button class="scenario-btn orange" onclick="activateButton(this);callAPI('/large.csv', 'Large CSV Response')">
+            Large CSV
+            <span class="sub">Large response is generated with delays.</span>
+          </button>
+
+          <button class="scenario-btn cyan" onclick="activateButton(this);slowUpload()">
+            Slow Upload
+            <span class="sub">Client sends request data gradually in chunks.</span>
+          </button>
+
+          <button class="scenario-btn amber" onclick="activateButton(this);circuitBreakerTest()">
+            Circuit Breaker Demo
+            <span class="sub">Prevents repeated calls to a failing service until it recovers.</span>
+          </button>
+        </div>
+
+        <div class="footnote">
+          Tip: Hung requests may wait until browser timeout unless manually aborted.
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Live Result</h2>
+
+        <div class="status-row">
+          <div class="pill" id="scenarioPill">Scenario: none</div>
+          <div class="pill" id="statusPill">Status: idle</div>
+        </div>
+
+        <div class="output" id="output">Output will appear here.</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top: 18px;">
+      <h2>Action, Observed Behavior, and Possible Solution</h2>
+
+      <div class="summary-grid">
+        <div class="summary-card">
+          <h3>Action</h3>
+          <p id="actionSummary">No scenario selected yet.</p>
+        </div>
+
+        <div class="summary-card">
+          <h3>Observed Behavior</h3>
+          <p id="behaviorSummary">Run a scenario to see what happens.</p>
+        </div>
+
+        <div class="summary-card">
+          <h3>Possible Solution</h3>
+          <p id="solutionSummary">
+            Use timeouts, retries with backoff, circuit breakers, monitoring, and resource limits.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    
+    function activateButton(el) {
+  document.querySelectorAll('.scenario-btn')
+    .forEach(b => b.classList.remove('active'));
+
+  el.classList.add('active');
+}
+    const summaries = {
+      "Healthy Service": {
+        action: "Sent a normal request to the healthy API endpoint.",
+        behavior: "The server returned a successful response quickly with no delay.",
+        solution: "No mitigation needed. This serves as the baseline for comparison."
+      },
+      "Hung Service": {
+        action: "Called /sleep, where the server enters an infinite loop and does not respond.",
+        behavior: "The browser waits for a response and the request appears stuck until timeout.",
+        solution: "Use client-side timeouts, request cancellation, server-side execution limits, and worker isolation."
+      },
+      "Slow Response": {
+        action: "Called a streaming endpoint that returns response chunks slowly with delays.",
+        behavior: "The response arrives gradually and takes much longer than a normal request.",
+        solution: "Use timeouts, monitoring, fallback responses, and patterns such as circuit breakers."
+      },
+      "Random 500 Error": {
+        action: "Called an endpoint that randomly returns HTTP 500 errors.",
+        behavior: "Some requests succeed, while others fail unpredictably with server errors.",
+        solution: "Retry only transient failures, log errors, and improve server-side stability and observability."
+      },
+      "Large CSV Response": {
+        action: "Requested a large CSV response generated with artificial delays.",
+        behavior: "The service responds successfully, but the full result takes noticeably longer to complete.",
+        solution: "Use pagination, caching, background processing, or streaming for large outputs."
+      },
+      "Slow Upload": {
+        action: "Sent request body data slowly in multiple chunks from the client.",
+        behavior: "The server waits longer for the upload to finish before producing a response.",
+        solution: "Set upload time limits, close overly slow connections, and protect against slow-client abuse."
+      },
+      "Circuit Breaker Demo": {
+        action: "Repeatedly called a deliberately slow service with a short client timeout.",
+        behavior: "After several failures, the client stops sending requests temporarily and blocks further calls.",
+        solution: "Use the circuit breaker pattern to prevent overload and allow failing services time to recover."
+      }
+    };
+
+    function updateSummary(name) {
+      const item = summaries[name];
+      if (!item) return;
+
+      document.getElementById("actionSummary").textContent = item.action;
+      document.getElementById("behaviorSummary").textContent = item.behavior;
+      document.getElementById("solutionSummary").textContent = item.solution;
+      document.getElementById("scenarioPill").textContent = `Scenario: ${name}`;
+    }
+
+    function setStatus(text) {
+      document.getElementById("statusPill").textContent = `Status: ${text}`;
+    }
+
+    async function callAPI(path, scenarioName) {
+      const out = document.getElementById("output");
+      updateSummary(scenarioName);
+      setStatus("loading");
+      out.textContent = "Sending request...";
+
+      try {
+        const response = await fetch(path);
+        const text = await response.text();
+
+        setStatus(response.status);
+        out.textContent = `HTTP ${response.status}\n\n${text}`;
+      } catch (err) {
+        setStatus("failed");
+        out.textContent = "Request failed:\n\n" + err;
+      }
+    }
+
+    async function slowUpload() {
+      const out = document.getElementById("output");
+      updateSummary("Slow Upload");
+      setStatus("uploading");
+      out.textContent = "Uploading slowly...\n";
+
+      const parts = ["hello", " ", "world"];
+      let lastResult = "";
+
+      try {
+        for (const part of parts) {
+          out.textContent += `Sending chunk: "${part}"\n`;
+
+          const response = await fetch("/upload", {
+            method: "POST",
+            body: part
+          });
+
+          lastResult = await response.text();
+          await new Promise(resolve => setTimeout(resolve, 1500));
+        }
+
+        setStatus("200");
+        out.textContent += `\nFinal response:\n${lastResult}`;
+      } catch (err) {
+        setStatus("failed");
+        out.textContent += `\nUpload failed:\n${err}`;
+      }
+    }
+
+    let failureCount = 0;
+    let circuitOpen = false;
+    let resetTime = 0;
+
+    async function circuitBreakerTest() {
+      const out = document.getElementById("output");
+      updateSummary("Circuit Breaker Demo");
+
+      if (circuitOpen) {
+        if (Date.now() < resetTime) {
+          setStatus("blocked");
+          out.textContent = "Circuit OPEN — request blocked";
+          return;
+        } else {
+          circuitOpen = false;
+          failureCount = 0;
+          setStatus("half-open");
+          out.textContent = "Circuit HALF-OPEN — testing service...";
+        }
+      }
+
+      try {
+        setStatus("testing");
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 2000);
+
+        const response = await fetch("/slow-service", {
+          signal: controller.signal
+        });
+
+        clearTimeout(timeout);
+        const text = await response.text();
+
+        failureCount = 0;
+        setStatus(response.status);
+        out.textContent = "Success:\n\n" + text;
+      } catch (err) {
+        failureCount++;
+        setStatus("timeout/error");
+        out.textContent =
+          `Request failed\nFailure count: ${failureCount}`;
+
+        if (failureCount >= 3) {
+          circuitOpen = true;
+          resetTime = Date.now() + 6000;
+          out.textContent += "\n\nCircuit OPEN — blocking requests for 6 seconds";
+        }
+      }
+    }
+  </script>
+</body>
+</html>
